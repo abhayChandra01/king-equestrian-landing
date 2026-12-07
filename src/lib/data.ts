@@ -123,7 +123,7 @@ export const PROGRAMMES: Programme[] = [
     length: "School year",
     age: "IB MYP students",
     blurb: "Riding as a Physical and Health Education option, with dressage, jumping and a personal project in equine care.",
-    includes: ["Two lessons a week", "Competition entries", "Service-learning hours", "Coach assessments for school"],
+    includes: ["Three classes a week", "Competition entries", "Service-learning hours", "Coach assessments for school"],
   },
   {
     id: "ib-dp",
