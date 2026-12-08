@@ -171,7 +171,7 @@ export function Experiences() {
           <ul className="divide-y divide-ink/15 border-y border-ink/15">
             {EXPERIENCES.map((e, i) => (
               <Reveal as="li" key={e.id} i={i}>
-                <Link href={e.book ? `/book?ride=${e.id}` : `/farm?type=${e.id}#enquire`} className="group grid gap-2 py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+                <Link href={e.book ? `/book?ride=${e.book}` : `/farm?type=${e.id}#enquire`} className="group grid gap-2 py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
                   <div>
                     <p className="font-display text-[30px] font-semibold leading-tight transition-colors group-hover:text-accent">{e.name}</p>
                     <p className="mt-1 text-[15px] text-muted">{e.blurb}</p>

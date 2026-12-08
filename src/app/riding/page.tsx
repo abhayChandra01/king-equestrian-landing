@@ -7,6 +7,8 @@ import { Reveal } from "@/components/motion";
 import { Button, Eyebrow, Price } from "@/components/ui";
 import { JsonLd, breadcrumbs } from "@/components/JsonLd";
 import { PROGRAMMES } from "@/lib/data";
+
+const BOOKABLE = ["trial", "monthly", "private", "horsemanship", "membership"];
 import { pageMeta, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/riding", "Riding lessons and prices", "Trial rides from ₹1,500, monthly group lessons, private dressage and show-jumping coaching, and a nine-level rider ladder. Every price on one page.");
@@ -44,8 +46,8 @@ export default function Riding() {
                 </ul>
                 <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-8">
                   <Price value={p.price} was={p.was} unit={p.unit} sample={p.sample} className="text-[19px]" />
-                  <Button href={p.kind === "lesson" ? `/book?ride=${p.id}` : `/schools?type=${p.id}#enquire`} variant={p.id === "trial" ? "accent" : "ink"}>
-                    {p.kind === "lesson" ? "Book" : "Enquire"}
+                  <Button href={BOOKABLE.includes(p.id) ? `/book?ride=${p.id}` : `/schools?type=${p.id}#enquire`} variant={p.id === "trial" ? "accent" : "ink"}>
+                    {BOOKABLE.includes(p.id) ? "Book" : "Enquire"}
                   </Button>
                 </div>
               </div>

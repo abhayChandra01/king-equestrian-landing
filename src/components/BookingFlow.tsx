@@ -5,19 +5,48 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, MessageCircle } from "lucide-react";
-import { EXPERIENCES, inr, LEVELS, PROGRAMMES, RULES, slotsFor, VENUE } from "@/lib/data";
-import { Checkbox, NumberField, Segmented, TextField } from "./controls";
+import { BOOKING_FORM, EXPERIENCES, FORM_SERVICE, inr, PROGRAMMES, RULES, SLOTS, VENUE } from "@/lib/data";
+import { Checkbox, NumberField, TextField } from "./controls";
 import { EASE } from "./motion";
-import { SampleTag } from "./ui";
 
-const STEPS = ["Ride", "Day and time", "Riders", "Confirmed"];
+const STEPS = ["Choose", "Day and time", "Your details", "Sent"];
 const WEEK = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-const RIDES = [
-  ...PROGRAMMES.filter((p) => p.kind === "lesson").map((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit, sample: p.sample, time: p.length, blurb: p.blurb })),
-  ...EXPERIENCES.filter((e) => e.book && e.price !== undefined).map((e) => ({ id: e.id, name: e.name, price: e.price as number, unit: e.unit ?? "", sample: false, time: e.time, blurb: e.blurb })),
-];
+type Ride = { id: string; name: string; price?: number; unit: string; time: string; blurb: string; form: string };
+
+/** Everything that can be booked here, each tied to its choice in the yard's Google Form. */
+const RIDES: Ride[] = (() => {
+  const prog = (id: string, form: string): Ride[] => {
+    const p = PROGRAMMES.find((x) => x.id === id);
+    return p ? [{ id: p.id, name: p.name, price: p.price, unit: p.unit, time: p.length, blurb: p.blurb, form }] : [];
+  };
+  const exp = (id: string, form: string, extra: Partial<Ride> = {}): Ride[] => {
+    const e = EXPERIENCES.find((x) => x.id === id);
+    return e ? [{ id: e.book ?? e.id, name: e.name, price: e.price, unit: e.unit ?? "", time: e.time, blurb: e.blurb, form, ...extra }] : [];
+  };
+  return [
+    ...prog("trial", FORM_SERVICE.training),
+    ...prog("monthly", FORM_SERVICE.training),
+    ...prog("private", FORM_SERVICE.training),
+    ...prog("horsemanship", FORM_SERVICE.training),
+    ...exp("trail", FORM_SERVICE.safariShort, { id: "safari30", name: "Horse safari, 30 min", time: "30 min" }),
+    ...exp("trail", FORM_SERVICE.safariLong, { id: "safari60", name: "Horse safari, 60 min", time: "60 min", price: undefined, unit: "" }),
+    ...exp("therapy", FORM_SERVICE.therapy),
+    ...exp("leadership", FORM_SERVICE.leadership),
+    ...exp("events", FORM_SERVICE.events),
+    ...exp("photo", FORM_SERVICE.photo),
+    ...exp("lifeskills", FORM_SERVICE.lifeskills),
+    ...prog("membership", FORM_SERVICE.membership),
+    ...exp("volunteer", FORM_SERVICE.volunteer),
+  ];
+})();
+
+/** Sends the booking into the yard's Google Form. Google doesn't let a browser read its reply, so a sent request counts as delivered. */
+async function sendToForm(fields: [string, string][]) {
+  const body = new URLSearchParams(fields);
+  await fetch(BOOKING_FORM.action, { method: "POST", mode: "no-cors", body });
+}
 
 function DateStrip({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const days = useMemo(() => {
@@ -75,49 +104,68 @@ export function BookingFlow() {
   const [step, setStep] = useState(0);
   const [rideId, setRideId] = useState("trial");
   const [date, setDate] = useState("");
-  const [slot, setSlot] = useState("");
+  const [slots, setSlots] = useState<string[]>([]);
   const [riders, setRiders] = useState(1);
-  const [level, setLevel] = useState<"new" | "some" | "rider">("new");
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [ages, setAges] = useState("");
-  const [weightOk, setWeightOk] = useState(false);
-  const [ref, setRef] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("ride");
     if (r && RIDES.some((x) => x.id === r)) setRideId(r);
   }, []);
 
-  const ride = RIDES.find((r) => r.id === rideId)!;
-  const slots = date ? slotsFor(date) : [];
-  const perGroup = ride.unit.startsWith("per rider") || ride.unit.startsWith("per person") || ride.unit.startsWith("per lesson");
-  const total = perGroup ? ride.price * riders : ride.price;
-  const phoneOk = /^[6-9]\d{9}$/.test(phone.replace(/\D/g, "").slice(-10));
-  const canNext = [true, !!date && !!slot, name.trim().length > 1 && phoneOk && ages.trim().length > 0 && weightOk, true][step];
-  const left = slots.find((s) => s.t === slot)?.left ?? 0;
+  const ride = RIDES.find((r) => r.id === rideId) ?? RIDES[0];
+  const perGroup = /^per (rider|person|lesson|session)/.test(ride.unit);
+  const total = ride.price === undefined ? undefined : perGroup ? ride.price * riders : ride.price;
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  const phoneOk = /^[6-9]\d{9}$/.test(digits);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const canNext = [true, !!date && slots.length > 0, name.trim().length > 1 && emailOk && phoneOk && agree, true][step];
+  const slotLabels = SLOTS.filter((s) => slots.includes(s.value)).map((s) => s.label);
+  const when = slotLabels.length ? (slotLabels.length > 2 ? `${slotLabels.length} slots` : slotLabels.join(", ")) : "—";
+  const toggleSlot = (v: string) => setSlots((cur) => (cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]));
 
-  const next = () => {
+  const next = async () => {
     if (!canNext) {
-      toast.error(step === 1 ? "Pick a day and a time" : "A few details are missing", {
-        description: step === 1 ? "Open slots show how many horses are free." : !phoneOk ? "Add a 10-digit mobile number." : !weightOk ? "Please confirm the rider safety note." : "Add your name and riders' ages.",
+      toast.error(step === 1 ? "Pick a day and at least one time" : "A few details are missing", {
+        description: step === 1 ? "You can pick more than one time slot." : !emailOk ? "Add an email address." : !phoneOk ? "Add a 10-digit mobile number." : !agree ? "Please tick the agreement." : "Add your name.",
       });
       return;
     }
-    if (step === 1 && riders > left) {
-      toast.error(`Only ${left} horse${left === 1 ? "" : "s"} free at ${slot}`, { description: "Pick another time or fewer riders." });
-      return;
+    if (step === 2) {
+      setSending(true);
+      const [y, m, d] = date.split("-");
+      try {
+        await sendToForm([
+          [BOOKING_FORM.name, name.trim()],
+          [BOOKING_FORM.email, email.trim()],
+          [BOOKING_FORM.phone, digits],
+          [BOOKING_FORM.service, ride.form],
+          [BOOKING_FORM.participants, String(riders)],
+          [`${BOOKING_FORM.date}_year`, y],
+          [`${BOOKING_FORM.date}_month`, String(Number(m))],
+          [`${BOOKING_FORM.date}_day`, String(Number(d))],
+          ...slots.map((s) => [BOOKING_FORM.slots, s] as [string, string]),
+          [BOOKING_FORM.consent, BOOKING_FORM.consentValue],
+        ]);
+      } catch {
+        setSending(false);
+        toast.error("Couldn't send your request", { description: "Check your internet and try again, or send it on WhatsApp." });
+        return;
+      }
+      setSending(false);
     }
-    if (step === 2) setRef(`KE-${date.slice(5).replace("-", "")}-${Math.floor(1000 + Math.random() * 9000)}`);
     setStep((s) => Math.min(3, s + 1));
   };
 
   const summary = [
-    `Booking request ${ref}`,
-    `${ride.name} · ${date && new Date(date + "T12:00:00").toDateString()} at ${slot}`,
-    `Riders: ${riders} (ages ${ages}) · ${level === "new" ? "never ridden" : level === "some" ? "a few rides" : "regular rider"}`,
-    `Name: ${name} · ${phone}`,
-    `Total: ${inr(total)}`,
+    `Booking request: ${ride.name}`,
+    `${date && new Date(date + "T12:00:00").toDateString()} · ${slotLabels.join(", ")}`,
+    `People: ${riders}`,
+    `Name: ${name} · ${phone} · ${email}`,
   ].join("\n");
 
   return (
@@ -147,9 +195,8 @@ export function BookingFlow() {
                       <p className={`mt-1 font-mono text-[11px] uppercase tracking-[0.12em] ${on ? "text-pop" : "text-accent"}`}>{r.time}</p>
                       <p className={`mt-3 text-[14.5px] ${on ? "text-bg/70" : "text-muted"}`}>{r.blurb}</p>
                       <p className="mt-4 flex items-baseline gap-2">
-                        <span className="font-display text-[26px] font-semibold tabular">{inr(r.price)}</span>
-                        <span className={`text-[13px] ${on ? "text-bg/60" : "text-muted"}`}>{r.unit}</span>
-                        {r.sample && <SampleTag dark={on} />}
+                        <span className="font-display text-[26px] font-semibold tabular">{r.price === undefined ? "Price on request" : inr(r.price)}</span>
+                        {r.price !== undefined && <span className={`text-[13px] ${on ? "text-bg/60" : "text-muted"}`}>{r.unit}</span>}
                       </p>
                     </button>
                   );
@@ -163,30 +210,35 @@ export function BookingFlow() {
                   value={date}
                   onChange={(v) => {
                     setDate(v);
-                    setSlot("");
                   }}
                 />
                 {date && (
-                  <div>
-                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted">Times on {new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}</p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                      {slots.map((s) => {
-                        const full = s.left === 0;
-                        const on = slot === s.t;
-                        return (
-                          <button type="button" key={s.t} disabled={full} onClick={() => setSlot(s.t)} aria-pressed={on} className={`press rounded-[4px] p-3 text-left ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${on ? "bg-accent text-bg ring-accent" : "bg-paper ring-ink/10 hover:ring-ink/30"}`}>
-                            <span className="block font-display text-[22px] font-semibold">{s.t}</span>
-                            <span className={`font-mono text-[10.5px] uppercase tracking-[0.12em] ${on ? "text-bg/75" : full ? "text-muted" : s.left <= 1 ? "text-accent" : "text-hunter"}`}>{full ? "Full" : `${s.left} horse${s.left === 1 ? "" : "s"} free`}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div className="grid gap-5">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted">
+                      Times on {new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })} · pick one or more
+                    </p>
+                    {(["Morning", "Afternoon"] as const).map((part) => (
+                      <div key={part}>
+                        <p className="mb-2 text-[14px] font-semibold">{part}</p>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {SLOTS.filter((s) => s.part === part).map((s) => {
+                            const on = slots.includes(s.value);
+                            return (
+                              <button type="button" key={s.value} onClick={() => toggleSlot(s.value)} aria-pressed={on} className={`press flex items-center justify-between gap-2 rounded-[4px] px-3 py-2.5 text-left ring-1 transition-colors ${on ? "bg-accent text-bg ring-accent" : "bg-paper ring-ink/10 hover:ring-ink/30"}`}>
+                                <span className="font-display text-[19px] font-semibold tabular">{s.label}</span>
+                                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[3px] ring-1 ${on ? "bg-bg text-accent ring-bg" : "ring-ink/25"}`}>{on && <Check size={13} />}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] bg-paper p-4 ring-1 ring-ink/10">
-                  <span className="text-[15px] font-medium">How many riders?</span>
+                  <span className="text-[15px] font-medium">How many people?</span>
                   <div className="w-44">
-                    <NumberField label="Riders" value={riders} onChange={setRiders} min={1} max={4} />
+                    <NumberField label="People" value={riders} onChange={setRiders} min={1} max={50} />
                   </div>
                 </div>
               </div>
@@ -194,29 +246,17 @@ export function BookingFlow() {
 
             {step === 2 && (
               <div className="grid gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] bg-paper p-3 pl-4 ring-1 ring-ink/10">
-                  <span className="text-[15px] font-medium">Riding so far</span>
-                  <Segmented
-                    id="lvl"
-                    value={level}
-                    onChange={setLevel}
-                    options={[
-                      { value: "new", label: "Never" },
-                      { value: "some", label: "A few rides" },
-                      { value: "rider", label: "I ride" },
-                    ]}
-                  />
-                </div>
-                <p className="text-[13.5px] text-muted">
-                  Everyone starts with a short assessment. {level === "new" ? `First-timers begin at Level 1: ${LEVELS[0].can}` : level === "some" ? "Most riders with a few rides start around Level 2 or 3." : "Your coach will place you on the ladder in the first ten minutes."}
-                </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField label="Your name" value={name} onChange={setName} required autoComplete="name" name="name" />
                   <TextField label="Mobile number" value={phone} onChange={(v) => setPhone(v.replace(/[^\d+ ]/g, "").slice(0, 14))} type="tel" inputMode="tel" autoComplete="tel" prefix="+91" required name="tel" />
                 </div>
-                <TextField label={riders > 1 ? "Riders' ages, e.g. 8, 11, 38" : "Rider's age"} value={ages} onChange={setAges} required name="ages" />
-                <Checkbox checked={weightOk} onChange={setWeightOk}>
-                  Riders are 4 or older and under 90 kg, or I&apos;ll mention it on WhatsApp so the yard can pick the right horse.
+                <TextField label="Email" value={email} onChange={setEmail} type="email" inputMode="email" autoComplete="email" required name="email" />
+                <Checkbox checked={agree} onChange={setAgree}>
+                  I agree to be contacted about this booking and to the yard&apos;s{" "}
+                  <Link href="/policies" className="font-semibold underline underline-offset-2">
+                    safety rules
+                  </Link>
+                  . Riders must be 4 or older and under 85 kg.
                 </Checkbox>
               </div>
             )}
@@ -225,7 +265,7 @@ export function BookingFlow() {
               <div className="relative overflow-hidden rounded-[6px] bg-ink p-6 text-bg sm:p-8">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-pop">Request sent · {ref}</p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-pop">Request sent</p>
                     <h3 className="mt-3 font-display text-[clamp(34px,4.5vw,50px)] font-semibold leading-[0.95]">See you at the yard, {name.split(" ")[0]}.</h3>
                   </div>
                   <motion.svg viewBox="0 0 80 110" className="h-24 w-16 shrink-0" initial={{ rotate: -20, scale: 0 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }} aria-hidden>
@@ -241,10 +281,10 @@ export function BookingFlow() {
                 </div>
                 <dl className="mt-6 grid gap-x-6 gap-y-3 border-t border-bg/15 pt-6 text-[15px] sm:grid-cols-2">
                   {[
-                    ["Ride", ride.name],
-                    ["When", `${new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · ${slot}`],
-                    ["Riders", `${riders} · ages ${ages}`],
-                    ["Pay at the yard", inr(total)],
+                    ["Booking", ride.name],
+                    ["When", `${new Date(date + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · ${slotLabels.join(", ")}`],
+                    ["People", String(riders)],
+                    ["Pay at the yard", total === undefined ? "The yard will confirm the price" : inr(total)],
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-bg/50">{k}</dt>
@@ -252,10 +292,10 @@ export function BookingFlow() {
                     </div>
                   ))}
                 </dl>
-                <p className="mt-6 text-[14px] text-bg/65">The yard confirms on WhatsApp within a few hours. Arrive 15 minutes early in long trousers and closed shoes. Helmets are provided.</p>
+                <p className="mt-6 text-[14px] text-bg/65">The yard will call or message you to confirm. Arrive 15 minutes early in long trousers and closed shoes. Helmets are provided.</p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a href={`https://wa.me/${VENUE.waNumber}?text=${encodeURIComponent(summary)}`} target="_blank" rel="noreferrer" className="press inline-flex h-12 items-center gap-2 rounded-[4px] bg-pop px-5 text-[15px] font-semibold text-ink">
-                    <MessageCircle size={16} /> Confirm on WhatsApp
+                    <MessageCircle size={16} /> Message the yard on WhatsApp
                   </a>
                   <Link href="/riding" className="press inline-flex h-12 items-center rounded-[4px] border border-bg/25 px-5 text-[15px] font-semibold hover:border-bg">
                     See the rider ladder
@@ -271,8 +311,8 @@ export function BookingFlow() {
             <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="press inline-flex h-12 items-center gap-2 rounded-[4px] px-4 text-[15px] font-semibold text-muted hover:text-ink disabled:opacity-0">
               <ArrowLeft size={16} /> Back
             </button>
-            <button type="button" onClick={next} className={`press inline-flex h-12 items-center gap-2 rounded-[4px] px-6 text-[15px] font-semibold ${canNext ? "bg-accent text-bg hover:bg-accent-deep" : "bg-ink/10 text-ink/50"}`}>
-              {step === 2 ? "Send request" : "Continue"} <ArrowRight size={16} />
+            <button type="button" onClick={next} disabled={sending} className={`press inline-flex h-12 items-center gap-2 rounded-[4px] px-6 text-[15px] font-semibold ${canNext ? "bg-accent text-bg hover:bg-accent-deep" : "bg-ink/10 text-ink/50"}`}>
+              {step === 2 ? (sending ? "Sending…" : "Send request") : "Continue"} <ArrowRight size={16} />
             </button>
           </div>
         )}
@@ -290,24 +330,21 @@ export function BookingFlow() {
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-muted">Time</dt>
-            <dd className="font-medium">{slot || "—"}</dd>
+            <dd className="text-right font-medium">{when}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-muted">Riders</dt>
+            <dt className="text-muted">People</dt>
             <dd className="font-medium tabular">{riders}</dd>
           </div>
           <div className="flex justify-between gap-3">
             <dt className="text-muted">Price</dt>
-            <dd className="font-medium tabular">
-              {inr(ride.price)} {ride.unit}
-            </dd>
+            <dd className="text-right font-medium tabular">{ride.price === undefined ? "On request" : `${inr(ride.price)} ${ride.unit}`}</dd>
           </div>
         </dl>
         <div className="mt-4 flex items-baseline justify-between border-t border-ink/15 pt-4">
           <span className="font-semibold">Total</span>
-          <span className="font-display text-[32px] font-semibold tabular">{inr(total)}</span>
+          <span className="font-display text-[32px] font-semibold tabular">{total === undefined ? "—" : inr(total)}</span>
         </div>
-        {ride.sample && <p className="mt-2 text-[12.5px] text-muted"><SampleTag /> This price is a sample until the yard confirms it.</p>}
         <p className="mt-4 text-[12.5px] text-muted">Nothing is charged online. Pay at the yard by UPI or cash. Free reschedule up to 24 hours before.</p>
       </aside>
     </div>

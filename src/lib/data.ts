@@ -1,4 +1,5 @@
 import { FAQ_ALL } from "./faq";
+import SHEET from "./sheet-data.json";
 
 /**
  * Everything editable about Kings Equestrian lives here.
@@ -7,7 +8,7 @@ import { FAQ_ALL } from "./faq";
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-export const VENUE = {
+const BASE_VENUE = {
   name: "Kings Equestrian",
   full: "Kings Equestrian · Kings Farm Riding School",
   short: "Kings",
@@ -53,7 +54,7 @@ export type Programme = {
   includes: string[];
 };
 
-export const PROGRAMMES: Programme[] = [
+const BASE_PROGRAMMES: Programme[] = [
   {
     id: "trial",
     name: "Trial ride",
@@ -185,20 +186,82 @@ export const LEVELS: Level[] = [
   { n: 9, name: "Show ready", can: "Jump 80 cm courses and ride your first show with the team.", gait: "jump" },
 ];
 
-export type Experience = { id: string; name: string; price?: number; unit?: string; time: string; blurb: string; book?: boolean };
+export type Experience = { id: string; name: string; price?: number; unit?: string; time: string; blurb: string; book?: string };
 
-/** `book: true` can be booked online; the rest go through the enquiry form. No price shows "Get in touch". */
-export const EXPERIENCES: Experience[] = [
-  { id: "trail", name: "Horse safari", price: 1500, unit: "per rider", time: "30 or 60 min", book: true, blurb: "Out past the paddocks on farm tracks, at a walk, with a guide on a lead horse." },
+/** `book` is the id of the matching choice on the booking page; without it the item goes through the enquiry form. No price shows "Get in touch". */
+const BASE_EXPERIENCES: Experience[] = [
+  { id: "trail", name: "Horse safari", price: 1500, unit: "per rider", time: "30 or 60 min", book: "safari30", blurb: "Out past the paddocks on farm tracks, at a walk, with a guide on a lead horse." },
   { id: "pony", name: "Pony party", price: 25000, unit: "up to 15 kids", time: "3 hours", blurb: "Horse riding for every child is included. Decorations, food and everything else are at actual cost." },
-  { id: "picnic", name: "Family farm morning", price: 1500, unit: "per person", time: "Weekend mornings", book: true, blurb: "Meet the herd, feed the horses, a short lead-rein ride for the kids and breakfast under the trees." },
-  { id: "therapy", name: "Equine therapy", price: 3000, unit: "per session", time: "50 min", blurb: "Gentle, ground-based sessions with calm horses and a trained facilitator. By referral or enquiry." },
-  { id: "yoga", name: "Ashwa yoga", price: 1500, unit: "per person", time: "Sunday sunrise", book: true, blurb: "Slow yoga in the paddock while the herd grazes around you. Mats provided." },
-  { id: "leadership", name: "Leadership with horses", price: 10000, unit: "per person", time: "4 hours", blurb: "Team days where you lead a horse through a course on the ground. Horses only follow clear, calm leaders." },
-  { id: "events", name: "Events at the farm", time: "Birthdays, pre-wedding and more", blurb: "Host a birthday, a pre-wedding celebration or a team day on the farm, with the horses as part of it." },
-  { id: "photo", name: "Photography", time: "Shoots", blurb: "Brand promos, model shoots and pre-wedding shoots with our horses, on the farm." },
-  { id: "lifeskills", name: "Life skills certificate course", time: "With Christ University", blurb: "A certificate course in life skills, taught with horses, run with Christ University." },
-  { id: "volunteer", name: "Volunteer", time: "At the yard", blurb: "Help with the horses and the yard, and learn horse care as you go." },
+  { id: "picnic", name: "Family farm morning", price: 1500, unit: "per person", time: "Weekend mornings", blurb: "Meet the herd, feed the horses, a short lead-rein ride for the kids and breakfast under the trees." },
+  { id: "therapy", name: "Equine therapy", price: 3000, unit: "per session", time: "50 min", book: "therapy", blurb: "Gentle, ground-based sessions with calm horses and a trained facilitator. By referral or enquiry." },
+  { id: "yoga", name: "Ashwa yoga", price: 1500, unit: "per person", time: "Sunday sunrise", blurb: "Slow yoga in the paddock while the herd grazes around you. Mats provided." },
+  { id: "leadership", name: "Leadership with horses", price: 10000, unit: "per person", time: "4 hours", book: "leadership", blurb: "Team days where you lead a horse through a course on the ground. Horses only follow clear, calm leaders." },
+  { id: "events", name: "Events at the farm", time: "Birthdays, pre-wedding and more", book: "events", blurb: "Host a birthday, a pre-wedding celebration or a team day on the farm, with the horses as part of it." },
+  { id: "photo", name: "Photography", time: "Shoots", book: "photo", blurb: "Brand promos, model shoots and pre-wedding shoots with our horses, on the farm." },
+  { id: "lifeskills", name: "Life skills certificate course", time: "With Christ University", book: "lifeskills", blurb: "A certificate course in life skills, taught with horses, run with Christ University." },
+  { id: "volunteer", name: "Volunteer", time: "At the yard", book: "volunteer", blurb: "Help with the horses and the yard, and learn horse care as you go." },
+];
+
+/* ------------------------------------------------------------------ */
+/* Settings from the yard's Google Sheet (see scripts/fetch-sheet.mjs). */
+/* The sheet wins where it has a value; otherwise the defaults above stay. */
+/* ------------------------------------------------------------------ */
+
+type SheetRow = { name: string; price?: number; per?: string; who?: string; about?: string; show: boolean };
+type Sheet = { contact?: Record<string, string>; programmes?: SheetRow[]; services?: SheetRow[] };
+const sheet = SHEET as Sheet;
+const key = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const rows = [...(sheet.programmes ?? []), ...(sheet.services ?? [])];
+const rowFor = (name: string) => rows.find((r) => key(r.name) === key(name));
+
+const tenDigits = (v: string) => v.replace(/\D/g, "").slice(-10);
+const phoneOf = (v: string | undefined, base: { label: string; href: string }) => {
+  const d = v ? tenDigits(v) : "";
+  return d.length === 10 ? { label: `+91 ${d.slice(0, 5)} ${d.slice(5)}`, href: `tel:+91${d}` } : base;
+};
+const c = sheet.contact ?? {};
+const waDigits = c["WhatsApp number"] ? tenDigits(c["WhatsApp number"]) : "";
+const splitAt = (v: string | undefined, sep: string, base: { d: string; h: string }) => {
+  if (!v || !v.includes(sep)) return base;
+  const at = v.indexOf(sep);
+  return { d: v.slice(0, at).trim(), h: v.slice(at + 1).trim() };
+};
+
+export const VENUE = {
+  ...BASE_VENUE,
+  ...(c["Address"] && c["Address"] !== BASE_VENUE.addressLine ? { address: [c["Address"]], addressLine: c["Address"] } : {}),
+  phone: phoneOf(c["Main phone"], BASE_VENUE.phone),
+  phone2: phoneOf(c["Second phone"], BASE_VENUE.phone2),
+  ...(waDigits.length === 10
+    ? { waNumber: `91${waDigits}`, whatsapp: { ...BASE_VENUE.whatsapp, href: BASE_VENUE.whatsapp.href.replace(/wa\.me\/\d+/, `wa.me/91${waDigits}`) } }
+    : {}),
+  ...(c["Email"] ? { email: { label: c["Email"], href: `mailto:${c["Email"]}` } } : {}),
+  ...(c["Instagram link"] ? { instagram: c["Instagram link"] } : {}),
+  ...(c["Facebook link"] ? { facebook: c["Facebook link"] } : {}),
+  hours: [splitAt(c["Open days and times"], ",", BASE_VENUE.hours[0]), splitAt(c["Closed day note"], ":", BASE_VENUE.hours[1])],
+};
+
+const ALL_PROGRAMMES: Programme[] = BASE_PROGRAMMES.map((p) => {
+  const r = rowFor(p.name);
+  return r ? { ...p, price: r.price ?? p.price, age: r.who || p.age } : p;
+});
+const known = new Set([...BASE_PROGRAMMES, ...BASE_EXPERIENCES].map((x) => key(x.name)));
+/** Rows the yard added in the sheet that the site doesn't know yet show up as extra experiences. */
+const added: Experience[] = rows
+  .filter((r) => r.show && !known.has(key(r.name)))
+  .map((r) => ({ id: slug(r.name), name: r.name, price: r.price, unit: r.price ? r.per : undefined, time: r.who || "", blurb: r.about || "" }));
+
+/** Visible programmes. Use programme(id) when one must exist even if hidden. */
+export const PROGRAMMES = ALL_PROGRAMMES.filter((p) => rowFor(p.name)?.show ?? true);
+export const programme = (id: string) => ALL_PROGRAMMES.find((p) => p.id === id)!;
+
+export const EXPERIENCES: Experience[] = [
+  ...BASE_EXPERIENCES.filter((e) => rowFor(e.name)?.show ?? true).map((e) => {
+    const r = rowFor(e.name);
+    return r ? { ...e, price: r.price ?? e.price, blurb: e.price === undefined && r.about ? r.about : e.blurb } : e;
+  }),
+  ...added,
 ];
 
 export const FACILITIES = [
@@ -243,14 +306,51 @@ export const FAQ = HOME_FAQ.map((q) => FAQ_ALL.find((f) => f.q === q)!).filter(B
 export const RULES = {
   minDaysAhead: 1,
   maxDaysAhead: 21,
-  advance: 1, // trial rides are paid in full to hold the slot
-  slots: ["6:30 am", "7:30 am", "8:30 am", "4:00 pm", "5:00 pm", "6:00 pm"],
 };
 
-/** Slots per day are generated from a fixed seed so the demo is stable. Connect to the real diary. */
-export function slotsFor(date: string) {
-  const seed = date.split("-").reduce((a, b) => a + Number(b), 0);
-  const d = new Date(date);
-  if (d.getDay() === 1) return RULES.slots.map((t) => ({ t, left: 0, rest: true }));
-  return RULES.slots.map((t, i) => ({ t, left: (seed * (i + 3)) % 5, rest: false }));
-}
+/**
+ * Bookings go straight into the yard's own Google Form ("Plan Your Experience"),
+ * so they land in the same sheet the yard already uses. The option texts below
+ * must match the form exactly, spaces included.
+ */
+export const BOOKING_FORM = {
+  action: "https://docs.google.com/forms/d/e/1FAIpQLSckXsatpktgOYnCYOTaF_k0pTm6daNNOgA2NwoAb4YBHDBEsw/formResponse",
+  name: "entry.2000522274",
+  email: "entry.826323056",
+  phone: "entry.287784168",
+  service: "entry.1091284024",
+  participants: "entry.1961023862",
+  date: "entry.1509628983",
+  slots: "entry.610825146",
+  consent: "entry.2059662467",
+  consentValue: "I Agree",
+};
+
+export const FORM_SERVICE = {
+  safariShort: "Horse Safari - Short (30 minutes)",
+  safariLong: "Horse Safari - Long (60 minutes)",
+  photo: "Photography (Brand promos , Model Shoots , Pre wedding Shoots)",
+  training: "Training (Beginner , Intermediate , Advanced )",
+  events: "Events (Birthday , Pre wedding  etc.,)",
+  leadership: "Leadership Training with horses",
+  therapy: "Equine (Horse) Therapy",
+  lifeskills: "Certificate Course on Life Skills (Christ University)",
+  membership: "Membership",
+  volunteer: "Volunteer",
+};
+
+/** Time slots exactly as the form lists them, with a friendlier label for the site. */
+const FORM_SLOTS = [
+  "6:00 - 6:30", "6:30 - 7:00", "7:00 - 7:30", "7:30 - 8:00", "8:00 - 8:30", "8:30 - 9:00", "9:00 - 9:30", "9:30 - 10:00",
+  "10:00 - 10:30", "10:30 - 11:00", "11:00 - 11:30",
+  "14:30 - 15:00", "15:00 - 15:30", "15:30 - 16:00", "16:00 -16:30", "16:30 - 17:00", "17:00 -17:30", "17:30 - 18:00",
+];
+const clock = (t: string) => {
+  const [h, m] = t.trim().split(":").map(Number);
+  return `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")}`;
+};
+export const SLOTS = FORM_SLOTS.map((value) => {
+  const [a, b] = value.split("-");
+  const pm = Number(a.trim().split(":")[0]) >= 12;
+  return { value, label: `${clock(a)} – ${clock(b)}`, part: pm ? "Afternoon" : "Morning" } as const;
+});

@@ -7,10 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { useIntro } from "../Intro";
 import { Button } from "../ui";
 import { EASE } from "../motion";
-import { inr, PROGRAMMES, VENUE } from "@/lib/data";
+import { inr, programme, VENUE } from "@/lib/data";
 
 const HeroScene = dynamic(() => import("../three/HeroScene"), { ssr: false });
-const TRIAL = PROGRAMMES.find((p) => p.id === "trial")!;
+const TRIAL = programme("trial");
 
 function Line({ children, delay, show, className = "" }: { children: React.ReactNode; delay: number; show: boolean; className?: string }) {
   return (

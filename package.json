@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "sheet": "node scripts/fetch-sheet.mjs",
+    "prebuild": "node scripts/fetch-sheet.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"

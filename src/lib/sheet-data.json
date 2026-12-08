@@ -1,0 +1,166 @@
+{
+  "fetchedAt": "2026-12-08T10:53:38.744Z",
+  "contact": {
+    "Main phone": "+91 99808 95533",
+    "Second phone": "+91 99807 71166",
+    "WhatsApp number": "+91 99808 95533",
+    "Email": "kfkingsfarm@gmail.com",
+    "Address": "Kings Farm, 155–157 Kodiyalam Road, Kodiyalam, off Sarjapura–Attibele Road, 635103",
+    "Open days and times": "Tue to Sun, 6:00–10:00 am and 3:30–6:30 pm",
+    "Closed day note": "Monday: horses rest. Yard visits by appointment.",
+    "Instagram link": "https://www.instagram.com/equinekings",
+    "Facebook link": "https://www.facebook.com/kingsequestrianfoundation"
+  },
+  "programmes": [
+    {
+      "name": "Trial ride",
+      "price": 1500,
+      "per": "per rider",
+      "who": "4 years and up",
+      "about": "A first ride on a calm school horse with a coach beside you.",
+      "show": true
+    },
+    {
+      "name": "Membership",
+      "price": 25000,
+      "per": "per person",
+      "who": "Riders of every level",
+      "about": "Needed for monthly riding and the Level 1 to 9 certification.",
+      "show": true
+    },
+    {
+      "name": "Monthly riding",
+      "price": 10000,
+      "per": "per month",
+      "who": "Members only, 4 years and up",
+      "about": "Regular lessons through the month, moving up the rider levels.",
+      "show": true
+    },
+    {
+      "name": "Horsemanship programme",
+      "price": 12000,
+      "per": "per course",
+      "who": "4 years and up",
+      "about": "8 classes on handling, caring for and riding horses.",
+      "show": true
+    },
+    {
+      "name": "Hone your riding skills",
+      "price": 20500,
+      "per": "per course",
+      "who": "Riders past Level 3",
+      "about": "A 10-week course in balance, contact and first jumps.",
+      "show": true
+    },
+    {
+      "name": "Private lesson",
+      "price": 2500,
+      "per": "per lesson",
+      "who": "All levels",
+      "about": "One coach, one horse, one rider.",
+      "show": true
+    },
+    {
+      "name": "IB Primary Years riding",
+      "price": 89000,
+      "per": "per year",
+      "who": "IB PYP students",
+      "about": "Weekly lessons with stable-management modules and term reports.",
+      "show": true
+    },
+    {
+      "name": "IB Middle Years equestrian",
+      "price": 120000,
+      "per": "per year",
+      "who": "IB MYP students",
+      "about": "Three classes a week, with competitions and coach assessments.",
+      "show": true
+    },
+    {
+      "name": "IB Diploma riding",
+      "price": 150000,
+      "per": "per year",
+      "who": "IB DP students",
+      "about": "For Diploma students who ride seriously, with CAS hours.",
+      "show": true
+    },
+    {
+      "name": "Livery and boarding",
+      "price": 50000,
+      "per": "per month",
+      "who": "Horse owners",
+      "about": "Full livery for your own horse.",
+      "show": true
+    },
+    {
+      "name": "Horse safari",
+      "price": 1500,
+      "per": "per rider",
+      "who": "All ages",
+      "about": "A guided ride on farm tracks, 30 or 60 minutes.",
+      "show": true
+    },
+    {
+      "name": "Pony party",
+      "price": 25000,
+      "per": "per session",
+      "who": "Up to 15 kids, 3 hours",
+      "about": "Horse riding is included. Decorations, food and the rest at actual cost.",
+      "show": true
+    },
+    {
+      "name": "Family farm morning",
+      "price": 1500,
+      "per": "per person",
+      "who": "Families",
+      "about": "Meet and feed the horses, a short ride for the kids, breakfast.",
+      "show": true
+    },
+    {
+      "name": "Equine therapy",
+      "price": 3000,
+      "per": "per session",
+      "who": "By referral or enquiry",
+      "about": "Gentle, ground-based sessions with calm horses.",
+      "show": true
+    },
+    {
+      "name": "Ashwa yoga",
+      "price": 1500,
+      "per": "per person",
+      "who": "Adults",
+      "about": "Sunrise yoga in the paddock with the herd.",
+      "show": true
+    },
+    {
+      "name": "Leadership with horses",
+      "price": 10000,
+      "per": "per person",
+      "who": "Teams, 4 hours",
+      "about": "Team days where you lead a horse on the ground.",
+      "show": true
+    }
+  ],
+  "services": [
+    {
+      "name": "Events at the farm",
+      "about": "Host a birthday, a pre-wedding celebration or a team day on the farm, with the horses as part of it.",
+      "show": true
+    },
+    {
+      "name": "Photography",
+      "about": "Brand promos, model shoots and pre-wedding shoots with our horses, on the farm.",
+      "show": true
+    },
+    {
+      "name": "Life skills certificate course",
+      "about": "A certificate course in life skills, taught with horses, run with Christ University.",
+      "show": true
+    },
+    {
+      "name": "Volunteer",
+      "about": "Help with the horses and the yard, and learn horse care as you go.",
+      "show": true
+    }
+  ]
+}

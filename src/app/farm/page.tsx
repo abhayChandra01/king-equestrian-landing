@@ -5,13 +5,13 @@ import { EnquiryForm } from "@/components/EnquiryForm";
 import { Reveal } from "@/components/motion";
 import { Button, Eyebrow, Price } from "@/components/ui";
 import { JsonLd, breadcrumbs } from "@/components/JsonLd";
-import { EXPERIENCES, FACILITIES, HORSES, PROGRAMMES } from "@/lib/data";
+import { EXPERIENCES, FACILITIES, HORSES, programme } from "@/lib/data";
 import { pageMeta } from "@/lib/site";
 
 export const metadata: Metadata = pageMeta("/farm", "The farm, the herd and experiences", "An 8-acre riding farm with a sand arena, stables, paddocks and trails. Trail rides, pony parties, family farm mornings, equine-assisted therapy, Ashwa yoga and full livery.");
 
 export default function Farm() {
-  const livery = PROGRAMMES.find((p) => p.id === "livery")!;
+  const livery = programme("livery");
   return (
     <>
       <JsonLd data={breadcrumbs([["Home", "/"], ["The farm", "/farm"]])} />

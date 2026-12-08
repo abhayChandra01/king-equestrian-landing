@@ -51,7 +51,7 @@ export function venueJsonLd() {
     url: SITE_URL,
     logo: `${SITE_URL}/logo.svg`,
     image: `${SITE_URL}/opengraph-image.png`,
-    telephone: ["+91-99808-95533", "+91-99807-71166"],
+    telephone: [VENUE.phone.href.replace("tel:", ""), VENUE.phone2.href.replace("tel:", "")],
     email: VENUE.email.label,
     priceRange: "₹1,500 – ₹1,50,000",
     currenciesAccepted: "INR",
@@ -71,7 +71,7 @@ export function venueJsonLd() {
       { "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "15:30", closes: "18:30" },
     ],
     amenityFeature: ["Sand arena", "Stables", "Paddocks", "Trails", "Helmets provided", "Parking"].map((name) => ({ "@type": "LocationFeatureSpecification", name, value: true })),
-    makesOffer: [...PROGRAMMES, ...EXPERIENCES].map((p) => ({
+    makesOffer: [...PROGRAMMES, ...EXPERIENCES].filter((p) => p.price !== undefined).map((p) => ({
       "@type": "Offer",
       name: p.name,
       price: p.price,

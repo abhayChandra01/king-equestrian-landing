@@ -1,0 +1,99 @@
+# Builds the site and uploads it to Bluehost.
+# Runs on every push to main, and every 30 minutes from 5:30 am to 10:30 pm IST
+# so changes made in the settings Google Sheet appear on the site.
+# Scheduled runs stop early when the sheet hasn't changed since the last upload.
+#
+# Setup (once): add a repository secret BLUEHOST_SSH_KEY holding the private
+# half of an SSH key whose public half is authorised in cPanel > SSH Access.
+name: Update website
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 0-16 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SSH_HOST: kingsequestrian.in
+  SSH_USER: kingsequ
+  SSH_PORT: "22"
+  # The private test copy. Change this only when moving to the real homepage.
+  DEPLOY_PATH: /home2/kingsequ/preview.kingsequestrian.in
+  PREVIEW: "true"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Read the settings sheet
+        id: sheet
+        run: |
+          node scripts/fetch-sheet.mjs
+          echo "key=site-${{ github.sha }}-$(grep -v fetchedAt src/lib/sheet-data.json | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Check if this exact version is already live
+        id: seen
+        uses: actions/cache/restore@v4
+        with:
+          path: .deployed
+          key: ${{ steps.sheet.outputs.key }}
+          lookup-only: true
+
+      - name: Build
+        if: steps.seen.outputs.cache-hit != 'true' || github.event_name != 'schedule'
+        run: |
+          npm ci
+          npx next build
+
+      - name: Keep the test copy out of search engines
+        if: env.PREVIEW == 'true' && (steps.seen.outputs.cache-hit != 'true' || github.event_name != 'schedule')
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > out/robots.txt
+          rm -f out/sitemap.xml
+          cat > out/.htaccess <<'HT'
+          <IfModule mod_headers.c>
+          Header set X-Robots-Tag "noindex, nofollow"
+          </IfModule>
+          DirectoryIndex index.html
+          ErrorDocument 404 /404.html
+          Options -Indexes
+          HT
+          sed -i 's/^          //' out/.htaccess
+
+      - name: Upload to Bluehost
+        if: steps.seen.outputs.cache-hit != 'true' || github.event_name != 'schedule'
+        env:
+          SSH_KEY: ${{ secrets.BLUEHOST_SSH_KEY }}
+        run: |
+          test -n "$SSH_KEY" || { echo "Add the BLUEHOST_SSH_KEY secret first."; exit 1; }
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i ~/.ssh/id -p $SSH_PORT"
+          # Never touch a folder that holds WordPress with --delete.
+          if $SSH "$SSH_USER@$SSH_HOST" "test -e '$DEPLOY_PATH/wp-config.php'"; then
+            rsync -az -e "$SSH" out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+          else
+            rsync -az --delete -e "$SSH" out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+          fi
+          mkdir -p .deployed && date -u > .deployed/at
+
+      - name: Remember this version
+        if: steps.seen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .deployed
+          key: ${{ steps.sheet.outputs.key }}

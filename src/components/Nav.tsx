@@ -7,12 +7,12 @@ import { ArrowUpRight, ChevronDown, MessageCircle, Phone } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useLenis } from "lenis/react";
 import { Logo } from "./Logo";
-import { inr, PROGRAMMES, VENUE } from "@/lib/data";
+import { inr, programme, VENUE } from "@/lib/data";
 import { useIntro } from "./Intro";
 import { EASE } from "./motion";
 import { LINKS, MAIN_SITE, MORE } from "@/lib/nav";
 
-const TRIAL = PROGRAMMES.find((p) => p.id === "trial")!.price;
+const TRIAL = programme("trial").price;
 
 export function Nav() {
   const pathname = usePathname();
