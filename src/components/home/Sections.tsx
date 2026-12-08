@@ -7,7 +7,7 @@ import { useRef } from "react";
 import { ArrowUpRight, Quote } from "lucide-react";
 import { EXPERIENCES, FACILITIES, FAQ, GUIDES, HORSES, inr, PROGRAMMES, REVIEWS, STATS, VENUE } from "@/lib/data";
 import { CountUp, Reveal, ScrubText, SplitHeading, VelocityMarquee } from "../motion";
-import { Button, Eyebrow, Marker, Price, SampleTag } from "../ui";
+import { Button, Eyebrow, Marker, Price } from "../ui";
 import { Ladder } from "../Ladder";
 import { Accordion } from "../Accordion";
 
@@ -70,7 +70,7 @@ export function LadderSection() {
           <div className="lg:sticky lg:top-32">
             <Marker l="K" />
             <SplitHeading text="Nine fences from your first walk to your first show." accent={["first", "show."]} accentClass="italic text-accent" className="mt-6 font-display text-[clamp(40px,5.4vw,76px)] font-semibold leading-[0.94]" />
-            <p className="mt-6 max-w-[44ch] text-[17px] text-ink/70">Every rider starts at Level 1, whatever their age. Coaches move you up only when you can do the next thing safely, and you always know what you&apos;re working on.</p>
+            <p className="mt-6 max-w-[44ch] text-[17px] text-ink/70">Every rider starts at Level 1, whatever their age. Coaches move you up only when you can do the next thing safely, and you always know what you&apos;re working on. Certification for Levels 1 to 9 is for members.</p>
             <div className="mt-8">
               <Button href="/riding#ladder" variant="ink">
                 How the levels work
@@ -171,16 +171,14 @@ export function Experiences() {
           <ul className="divide-y divide-ink/15 border-y border-ink/15">
             {EXPERIENCES.map((e, i) => (
               <Reveal as="li" key={e.id} i={i}>
-                <Link href={["pony", "therapy", "leadership"].includes(e.id) ? `/farm?type=${e.id}#enquire` : `/book?ride=${e.id}`} className="group grid gap-2 py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+                <Link href={e.book ? `/book?ride=${e.id}` : `/farm?type=${e.id}#enquire`} className="group grid gap-2 py-6 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
                   <div>
                     <p className="font-display text-[30px] font-semibold leading-tight transition-colors group-hover:text-accent">{e.name}</p>
                     <p className="mt-1 text-[15px] text-muted">{e.blurb}</p>
                   </div>
                   <div className="flex items-center gap-4 sm:flex-col sm:items-end sm:gap-1">
-                    <span className="font-display text-[26px] font-semibold tabular">{inr(e.price)}</span>
-                    <span className="flex items-center gap-2 text-[13px] text-muted">
-                      {e.unit} <SampleTag />
-                    </span>
+                    <span className="font-display text-[26px] font-semibold tabular">{e.price === undefined ? "Get in touch" : inr(e.price)}</span>
+                    {e.unit && <span className="text-[13px] text-muted">{e.unit}</span>}
                   </div>
                 </Link>
               </Reveal>

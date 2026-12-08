@@ -10,7 +10,7 @@ import { EASE } from "./motion";
 
 const TYPES = [
   ...PROGRAMMES.filter((p) => p.kind === "school" || p.kind === "care").map((p) => ({ value: p.id, label: p.name, hint: `${inr(p.price)} ${p.unit}` })),
-  ...EXPERIENCES.filter((e) => ["pony", "therapy", "leadership"].includes(e.id)).map((e) => ({ value: e.id, label: e.name, hint: `${e.time} · ${inr(e.price)} ${e.unit} (sample)` })),
+  ...EXPERIENCES.filter((e) => !e.book).map((e) => ({ value: e.id, label: e.name, hint: e.price === undefined ? e.time : `${e.time} · ${inr(e.price)} ${e.unit ?? ""}`.trim() })),
   { value: "camp", label: "Summer or winter camp", hint: "Week-long day camps for kids" },
   { value: "other", label: "Something else", hint: "Shoots, lease, a horse to sell" },
 ];

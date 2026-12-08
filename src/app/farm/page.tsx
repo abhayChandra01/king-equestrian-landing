@@ -39,7 +39,7 @@ export default function Farm() {
                   <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-pop">{e.time}</p>
                   <h3 className="mt-3 font-display text-[30px] font-semibold leading-tight">{e.name}</h3>
                   <p className="mt-3 flex-1 text-[15px] text-bg/70">{e.blurb}</p>
-                  <Price value={e.price} unit={e.unit} sample={e.sample} dark className="mt-6 text-[18px]" />
+                  <Price value={e.price} unit={e.unit} dark className="mt-6 text-[18px]" />
                 </div>
               </Reveal>
             ))}
@@ -59,7 +59,7 @@ export default function Farm() {
               <li key={x} className="border-l-2 border-pop pl-3">{x}</li>
             ))}
           </ul>
-          <Price value={livery.price} unit={livery.unit} sample className="mt-8 text-[19px]" />
+          <Price value={livery.price} unit={livery.unit} className="mt-8 text-[19px]" />
           <div className="mt-6">
             <Button href="/farm?type=livery#enquire" variant="ink">Ask about a box</Button>
           </div>

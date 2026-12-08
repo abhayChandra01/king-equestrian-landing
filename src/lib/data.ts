@@ -2,7 +2,7 @@ import { FAQ_ALL } from "./faq";
 
 /**
  * Everything editable about Kings Equestrian lives here.
- * Prices marked `sample: true` could not be confirmed publicly and show a "Sample" tag in the UI.
+ * Prices confirmed by the client on 8 Dec 2026.
  */
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -69,12 +69,11 @@ export const PROGRAMMES: Programme[] = [
     id: "monthly",
     name: "Monthly riding",
     kind: "lesson",
-    price: 9000,
+    price: 10000,
     unit: "per month",
-    sample: true,
     length: "8 lessons a month",
-    age: "4 years and up",
-    blurb: "Two lessons a week, in a small group of riders at your level. The steadiest way up the ladder.",
+    age: "Members only, 4 years and up",
+    blurb: "Two lessons a week, in a small group of riders at your level. For members only: membership is ₹25,000.",
     includes: ["8 group lessons of 45 min", "Same coach every week", "Level check every month", "Weekend or weekday batches"],
   },
   {
@@ -90,12 +89,33 @@ export const PROGRAMMES: Programme[] = [
     includes: ["Flatwork, poles and grids", "Intro to dressage tests", "Cross-rails up to 60 cm", "Video review every fortnight"],
   },
   {
+    id: "horsemanship",
+    name: "Horsemanship programme",
+    kind: "course",
+    price: 12000,
+    unit: "for 8 classes",
+    length: "8 classes",
+    age: "4 years and up",
+    blurb: "Eight classes on understanding, handling and caring for horses, on the ground and in the saddle.",
+    includes: ["8 classes with a coach", "Handling and grooming", "Tacking up", "Riding basics"],
+  },
+  {
+    id: "membership",
+    name: "Membership",
+    kind: "course",
+    price: 25000,
+    unit: "membership",
+    length: "For regular riders",
+    age: "Riders of every level",
+    blurb: "Membership opens monthly riding and the rider certification from Level 1 to Level 9.",
+    includes: ["Monthly riding at ₹10,000 a month", "Certification, Levels 1 to 9", "Regular level checks", "Priority on batches"],
+  },
+  {
     id: "private",
     name: "Private lesson",
     kind: "lesson",
     price: 2500,
     unit: "per lesson",
-    sample: true,
     length: "45 min, one rider",
     age: "All levels",
     blurb: "One coach, one horse, one rider. Book for dressage, show jumping or to fix one thing that keeps going wrong.",
@@ -141,9 +161,8 @@ export const PROGRAMMES: Programme[] = [
     id: "livery",
     name: "Livery and boarding",
     kind: "care",
-    price: 18000,
+    price: 50000,
     unit: "per month",
-    sample: true,
     length: "Monthly",
     age: "Owners",
     blurb: "Full livery for your own horse: a box, paddock turnout, feed, farrier rota and a vet on call.",
@@ -166,13 +185,20 @@ export const LEVELS: Level[] = [
   { n: 9, name: "Show ready", can: "Jump 80 cm courses and ride your first show with the team.", gait: "jump" },
 ];
 
-export const EXPERIENCES = [
-  { id: "trail", name: "Trail and outride", price: 2000, sample: true, unit: "per rider", time: "60 min", blurb: "Out past the paddocks on farm tracks, at a walk, with a guide on a lead horse." },
-  { id: "pony", name: "Pony party", price: 15000, sample: true, unit: "up to 15 kids", time: "2 hours", blurb: "Pony rides, grooming station, carrot feeding and a rosette for every child." },
-  { id: "picnic", name: "Family farm morning", price: 1200, sample: true, unit: "per person", time: "Weekend mornings", blurb: "Meet the herd, feed the horses, a short lead-rein ride for the kids and breakfast under the trees." },
-  { id: "therapy", name: "Equine-assisted therapy", price: 3000, sample: true, unit: "per session", time: "50 min", blurb: "Gentle, ground-based sessions with calm horses and a trained facilitator. By referral or enquiry." },
-  { id: "yoga", name: "Ashwa yoga", price: 1500, sample: true, unit: "per person", time: "Sunday sunrise", blurb: "Slow yoga in the paddock while the herd grazes around you. Mats provided." },
-  { id: "leadership", name: "Leadership with horses", price: 4500, sample: true, unit: "per person", time: "Half day", blurb: "Team days where you lead a horse through a course on the ground. Horses only follow clear, calm leaders." },
+export type Experience = { id: string; name: string; price?: number; unit?: string; time: string; blurb: string; book?: boolean };
+
+/** `book: true` can be booked online; the rest go through the enquiry form. No price shows "Get in touch". */
+export const EXPERIENCES: Experience[] = [
+  { id: "trail", name: "Horse safari", price: 1500, unit: "per rider", time: "30 or 60 min", book: true, blurb: "Out past the paddocks on farm tracks, at a walk, with a guide on a lead horse." },
+  { id: "pony", name: "Pony party", price: 25000, unit: "up to 15 kids", time: "3 hours", blurb: "Horse riding for every child is included. Decorations, food and everything else are at actual cost." },
+  { id: "picnic", name: "Family farm morning", price: 1500, unit: "per person", time: "Weekend mornings", book: true, blurb: "Meet the herd, feed the horses, a short lead-rein ride for the kids and breakfast under the trees." },
+  { id: "therapy", name: "Equine therapy", price: 3000, unit: "per session", time: "50 min", blurb: "Gentle, ground-based sessions with calm horses and a trained facilitator. By referral or enquiry." },
+  { id: "yoga", name: "Ashwa yoga", price: 1500, unit: "per person", time: "Sunday sunrise", book: true, blurb: "Slow yoga in the paddock while the herd grazes around you. Mats provided." },
+  { id: "leadership", name: "Leadership with horses", price: 10000, unit: "per person", time: "4 hours", blurb: "Team days where you lead a horse through a course on the ground. Horses only follow clear, calm leaders." },
+  { id: "events", name: "Events at the farm", time: "Birthdays, pre-wedding and more", blurb: "Host a birthday, a pre-wedding celebration or a team day on the farm, with the horses as part of it." },
+  { id: "photo", name: "Photography", time: "Shoots", blurb: "Brand promos, model shoots and pre-wedding shoots with our horses, on the farm." },
+  { id: "lifeskills", name: "Life skills certificate course", time: "With Christ University", blurb: "A certificate course in life skills, taught with horses, run with Christ University." },
+  { id: "volunteer", name: "Volunteer", time: "At the yard", blurb: "Help with the horses and the yard, and learn horse care as you go." },
 ];
 
 export const FACILITIES = [

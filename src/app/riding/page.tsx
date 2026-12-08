@@ -59,7 +59,7 @@ export default function Riding() {
           <h2 className="mt-5 max-w-[18ch] font-display text-[clamp(40px,5.4vw,76px)] font-semibold leading-[0.94]">
             Nine levels. <span className="italic text-pop">One at a time.</span>
           </h2>
-          <p className="mt-6 max-w-[56ch] text-[17px] text-bg/70">Coaches check your level every month. You get a card with what you can do now and what you&apos;re working on next, so progress is never a guess.</p>
+          <p className="mt-6 max-w-[56ch] text-[17px] text-bg/70">Coaches check your level every month. You get a card with what you can do now and what you&apos;re working on next, so progress is never a guess. Certification for Levels 1 to 9 is open to members.</p>
           <div className="mt-12">
             <Ladder dark />
           </div>

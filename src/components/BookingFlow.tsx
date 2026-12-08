@@ -16,7 +16,7 @@ const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).t
 
 const RIDES = [
   ...PROGRAMMES.filter((p) => p.kind === "lesson").map((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit, sample: p.sample, time: p.length, blurb: p.blurb })),
-  ...EXPERIENCES.filter((e) => ["trail", "picnic", "yoga"].includes(e.id)).map((e) => ({ id: e.id, name: e.name, price: e.price, unit: e.unit, sample: e.sample, time: e.time, blurb: e.blurb })),
+  ...EXPERIENCES.filter((e) => e.book && e.price !== undefined).map((e) => ({ id: e.id, name: e.name, price: e.price as number, unit: e.unit ?? "", sample: false, time: e.time, blurb: e.blurb })),
 ];
 
 function DateStrip({ value, onChange }: { value: string; onChange: (v: string) => void }) {

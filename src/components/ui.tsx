@@ -61,10 +61,10 @@ export function SampleTag({ className = "", dark }: { className?: string; dark?:
   );
 }
 
-export function Price({ value, unit, was, sample, className = "", dark }: { value: number; unit?: string; was?: number; sample?: boolean; className?: string; dark?: boolean }) {
+export function Price({ value, unit, was, sample, className = "", dark }: { value?: number; unit?: string; was?: number; sample?: boolean; className?: string; dark?: boolean }) {
   return (
     <span className={`inline-flex flex-wrap items-baseline gap-x-2 gap-y-1 ${className}`}>
-      <span className="font-display text-[1.6em] font-semibold leading-none tabular">{inr(value)}</span>
+      <span className="font-display text-[1.6em] font-semibold leading-none tabular">{value === undefined ? "Get in touch" : inr(value)}</span>
       {was && <span className={`text-[0.85em] line-through ${dark ? "text-bg/40" : "text-muted"}`}>{inr(was)}</span>}
       {unit && <span className={`text-[0.85em] ${dark ? "text-bg/60" : "text-muted"}`}>{unit}</span>}
       {sample && <SampleTag dark={dark} />}
