@@ -22,9 +22,11 @@ env:
   SSH_HOST: kingsequestrian.in
   SSH_USER: kingsequ
   SSH_PORT: "22"
-  # The private test copy. Change this only when moving to the real homepage.
-  DEPLOY_PATH: /home2/kingsequ/preview.kingsequestrian.in
-  PREVIEW: "true"
+  # The real site: the WordPress folder of kingsequestrian.in. The landing page
+  # files sit beside WordPress; a rule at the top of .htaccess serves them at "/".
+  # Test copy (no longer updated): /home2/kingsequ/preview.kingsequestrian.in
+  DEPLOY_PATH: /home2/kingsequ/public_html/kingsequestrian
+  PREVIEW: "false"
 
 jobs:
   deploy:
@@ -85,7 +87,11 @@ jobs:
           SSH="ssh -i ~/.ssh/id -p $SSH_PORT"
           # Never touch a folder that holds WordPress with --delete.
           if $SSH "$SSH_USER@$SSH_HOST" "test -e '$DEPLOY_PATH/wp-config.php'"; then
-            rsync -az -e "$SSH" out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+            # Add or update our files only. Keep WordPress's own robots.txt,
+            # sitemap and .htaccess, and leave the folder's permissions alone.
+            rsync -rlz --omit-dir-times \
+              --exclude=/robots.txt --exclude=/sitemap.xml --exclude=/.htaccess \
+              -e "$SSH" out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
           else
             rsync -az --delete -e "$SSH" out/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
           fi
