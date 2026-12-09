@@ -27,8 +27,7 @@ const BASE_VENUE = {
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=Kings+Equestrian+Kodiyalam+Sarjapura",
   mapsEmbed: "https://www.google.com/maps?q=Kings+Equestrian+Kodiyalam+Sarjapura&output=embed",
   hours: [
-    { d: "Tue – Sun", h: "6:00 – 10:00 am · 3:30 – 6:30 pm" },
-    { d: "Monday", h: "Horses rest. Yard visits by appointment." },
+    { d: "Mon to Sun", h: "6:00–11:00 am and 2:00–6:00 pm" },
   ],
   centres: ["Bengaluru (Sarjapura)", "Hosur", "Hyderabad", "Pune"],
 };
@@ -222,7 +221,7 @@ const phoneOf = (v: string | undefined, base: { label: string; href: string }) =
 };
 const c = sheet.contact ?? {};
 const waDigits = c["WhatsApp number"] ? tenDigits(c["WhatsApp number"]) : "";
-const splitAt = (v: string | undefined, sep: string, base: { d: string; h: string }) => {
+const splitAt = (v: string | undefined, sep: string, base: { d: string; h: string }): { d: string; h: string } => {
   if (!v || !v.includes(sep)) return base;
   const at = v.indexOf(sep);
   return { d: v.slice(0, at).trim(), h: v.slice(at + 1).trim() };
@@ -242,7 +241,7 @@ export const VENUE = {
   hours: [
     splitAt(c["Open days and times"], ",", BASE_VENUE.hours[0]),
     // A cleared "Closed day note" cell means there is no closed day.
-    ...(c["Closed day note"] === "" ? [] : [splitAt(c["Closed day note"], ":", BASE_VENUE.hours[1])]),
+    ...(c["Closed day note"] ? [splitAt(c["Closed day note"], ":", { d: "Note", h: c["Closed day note"] })] : []),
   ],
 };
 
@@ -387,7 +386,18 @@ const clock = (t: string) => {
   const [h, m] = t.trim().split(":").map(Number);
   return `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")}`;
 };
-export const SLOTS = FORM_SLOTS.map((value) => {
+const mins = (t: string) => {
+  const [h, m] = t.trim().split(":").map(Number);
+  return h * 60 + (m || 0);
+};
+/** Only the form's slots that fall inside the opening times in the sheet. */
+const OPEN_SLOTS = OPEN_TIMES.length
+  ? FORM_SLOTS.filter((v) => {
+      const [a, b] = v.split("-").map(mins);
+      return OPEN_TIMES.some(([o, c]) => a >= mins(o) && b <= mins(c));
+    })
+  : FORM_SLOTS;
+export const SLOTS = OPEN_SLOTS.map((value) => {
   const [a, b] = value.split("-");
   const pm = Number(a.trim().split(":")[0]) >= 12;
   return { value, label: `${clock(a)} – ${clock(b)}`, part: pm ? "Afternoon" : "Morning" } as const;
