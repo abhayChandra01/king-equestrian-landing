@@ -239,8 +239,46 @@ export const VENUE = {
   ...(c["Email"] ? { email: { label: c["Email"], href: `mailto:${c["Email"]}` } } : {}),
   ...(c["Instagram link"] ? { instagram: c["Instagram link"] } : {}),
   ...(c["Facebook link"] ? { facebook: c["Facebook link"] } : {}),
-  hours: [splitAt(c["Open days and times"], ",", BASE_VENUE.hours[0]), splitAt(c["Closed day note"], ":", BASE_VENUE.hours[1])],
+  hours: [
+    splitAt(c["Open days and times"], ",", BASE_VENUE.hours[0]),
+    // A cleared "Closed day note" cell means there is no closed day.
+    ...(c["Closed day note"] === "" ? [] : [splitAt(c["Closed day note"], ":", BASE_VENUE.hours[1])]),
+  ],
 };
+
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const dayIn = (s: string) =>
+  [...s.toLowerCase().matchAll(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*/g)].map((m) => ["sun", "mon", "tue", "wed", "thu", "fri", "sat"].indexOf(m[1]));
+
+/** Weekdays (0 = Sunday) the yard is open, read from the "Open days and times" text. */
+const openDays = (() => {
+  const t = VENUE.hours[0].d;
+  const ds = dayIn(t);
+  if (!ds.length) return [0, 1, 2, 3, 4, 5, 6];
+  if (ds.length === 2 && /\bto\b|[–-]/.test(t)) {
+    const out: number[] = [];
+    for (let i = ds[0]; ; i = (i + 1) % 7) { out.push(i); if (i === ds[1] || out.length > 7) break; }
+    return out;
+  }
+  return ds;
+})();
+/** Weekdays with no rides: any day not in "Open days and times". */
+export const REST_DAYS = [0, 1, 2, 3, 4, 5, 6].filter((i) => !openDays.includes(i));
+export const REST_LABEL = REST_DAYS.map((i) => DAY_NAMES[i] + "s").join(" and ");
+export const OPEN_DAYS = openDays.map((i) => DAY_NAMES[i]);
+/** "Mon to Sun · 6:00–11:00 am and 2:00–6:30 pm" */
+export const HOURS_LINE = `${VENUE.hours[0].d} · ${VENUE.hours[0].h}`.replace(/(\d)\s*-\s*(\d)/g, "$1–$2");
+
+/** Opening times as 24-hour pairs, e.g. [["06:00","11:00"],["14:00","18:30"]]. Empty if the text can't be read. */
+export const OPEN_TIMES: [string, string][] = [...VENUE.hours[0].h.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[–-]\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)/gi)].map((m) => {
+  const to24 = (h: number, mer: string) => (mer.toLowerCase() === "pm" ? (h % 12) + 12 : h % 12);
+  const endMer = m[6];
+  let sh = to24(+m[1], m[3] || endMer);
+  const eh = to24(+m[4], endMer);
+  if (!m[3] && sh > eh) sh = +m[1] % 12; // "11–2 pm" starts in the morning
+  const f = (h: number, mm?: string) => `${String(h).padStart(2, "0")}:${mm || "00"}`;
+  return [f(sh, m[2]), f(eh, m[5])];
+});
 
 const ALL_PROGRAMMES: Programme[] = BASE_PROGRAMMES.map((p) => {
   const r = rowFor(p.name);

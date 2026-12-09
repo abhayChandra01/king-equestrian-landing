@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, MessageCircle } from "lucide-react";
-import { BOOKING_FORM, EXPERIENCES, FORM_SERVICE, inr, PROGRAMMES, RULES, SLOTS, VENUE } from "@/lib/data";
+import { BOOKING_FORM, EXPERIENCES, FORM_SERVICE, inr, PROGRAMMES, REST_DAYS, REST_LABEL, RULES, SLOTS, VENUE } from "@/lib/data";
 import { Checkbox, NumberField, TextField } from "./controls";
 import { EASE } from "./motion";
 
@@ -57,7 +57,7 @@ function DateStrip({ value, onChange }: { value: string; onChange: (v: string) =
       const d = new Date(t);
       d.setDate(t.getDate() - offset + i);
       const ahead = Math.round((d.getTime() - t.getTime()) / 86400000);
-      const rest = d.getDay() === 1;
+      const rest = REST_DAYS.includes(d.getDay());
       return { d, ahead, rest, ok: !rest && ahead >= RULES.minDaysAhead && ahead <= RULES.maxDaysAhead };
     });
   }, []);
@@ -65,7 +65,7 @@ function DateStrip({ value, onChange }: { value: string; onChange: (v: string) =
     <div className="rounded-[6px] bg-paper p-3 ring-1 ring-ink/10 sm:p-4">
       <div className="flex items-center justify-between px-1 pb-3">
         <p className="font-display text-[22px] font-semibold">{days[7].d.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</p>
-        <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">Mondays the horses rest</p>
+        {REST_LABEL && <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{REST_LABEL}: no rides</p>}
       </div>
       <div className="grid grid-cols-7 text-center font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
         {WEEK.map((w) => (

@@ -21,7 +21,7 @@ export default function Visit() {
   return (
     <>
       <JsonLd data={breadcrumbs([["Home", "/"], ["Visit", "/visit"]])} />
-      <PageHero eyebrow="Visit" title="Come and meet the horses." accent={["horses."]} letter="V" intro="The yard is open for lessons Tuesday to Sunday, mornings and late afternoons. Visitors are welcome to watch from the arena seating. Message first so someone can show you round." />
+      <PageHero eyebrow="Visit" title="Come and meet the horses." accent={["horses."]} letter="V" intro={`The yard is open for lessons ${VENUE.hours[0].d}, mornings and afternoons. Visitors are welcome to watch from the arena seating. Message first so someone can show you round.`} />
       <section className="mx-auto grid max-w-[1320px] gap-10 px-5 pb-24 sm:px-8 lg:grid-cols-[1.1fr_0.9fr]">
         <MapEmbed />
         <div className="grid gap-4 self-start">

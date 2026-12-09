@@ -7,7 +7,7 @@ import { ArrowUpRight, ChevronDown, MessageCircle, Phone } from "lucide-react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useLenis } from "lenis/react";
 import { Logo } from "./Logo";
-import { inr, programme, VENUE } from "@/lib/data";
+import { HOURS_LINE, inr, programme, VENUE } from "@/lib/data";
 import { useIntro } from "./Intro";
 import { EASE } from "./motion";
 import { LINKS, MAIN_SITE, MORE } from "@/lib/nav";
@@ -55,7 +55,7 @@ export function Nav() {
         <div className={`overflow-hidden bg-ink text-bg/75 transition-[height] duration-500 ${scrolled || menu ? "h-0" : "h-8"}`}>
           <div className="mx-auto flex h-8 max-w-[1320px] items-center justify-between px-5 font-mono text-[10.5px] uppercase tracking-[0.18em] sm:px-8">
             <span className="flex items-center gap-2 whitespace-nowrap">
-              <span className="live-dot h-1.5 w-1.5 rounded-full bg-pop" /> <span className="sm:hidden">Tue–Sun · 6–10 am, 3:30–6:30 pm</span><span className="max-sm:hidden">Lessons Tue–Sun · 6–10 am &amp; 3:30–6:30 pm</span>
+              <span className="live-dot h-1.5 w-1.5 rounded-full bg-pop" /> <span className="sm:hidden">{HOURS_LINE}</span><span className="max-sm:hidden">Lessons {HOURS_LINE}</span>
             </span>
             <a href={VENUE.phone.href} className="hidden hover:text-bg sm:inline">
               {VENUE.phone.label}
@@ -176,7 +176,7 @@ export function Nav() {
                   <MessageCircle size={16} /> WhatsApp
                 </a>
               </div>
-              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/60">Tue–Sun · 6–10 am &amp; 3:30–6:30 pm</p>
+              <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.14em] text-ink/60">{HOURS_LINE}</p>
             </motion.div>
           </motion.div>
         )}

@@ -125,7 +125,7 @@ export function Herd() {
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8">
         <Marker l="E" />
         <SplitHeading text="Meet a few of the school horses." accent={["school"]} accentClass="italic text-accent" className="mt-6 max-w-[18ch] font-display text-[clamp(40px,5.4vw,76px)] font-semibold leading-[0.94]" />
-        <p className="mt-5 max-w-[50ch] text-[17px] text-ink/70">Every horse is matched to riders by size, age and nerve. They get turnout every day and Mondays off.</p>
+        <p className="mt-5 max-w-[50ch] text-[17px] text-ink/70">Every horse is matched to riders by size, age and nerve. They get turnout every day and regular rest days.</p>
       </div>
       <motion.div style={{ x }} className="mt-14 flex gap-5 pl-5 sm:pl-8">
         {HORSES.map((h, i) => (

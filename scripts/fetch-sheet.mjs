@@ -43,7 +43,7 @@ try {
   const [contact, programmes, services] = await Promise.all(Object.values(TABS).map(tab));
   const data = {
     fetchedAt: new Date().toISOString(),
-    contact: Object.fromEntries(contact.filter((r) => r[1]).map((r) => [r[0], r[1]])),
+    contact: Object.fromEntries(contact.map((r) => [r[0], r[1] || ""])),
     programmes: programmes.map((r) => ({ name: r[0], price: num(r[1]), per: r[2] || "", who: r[3] || "", about: r[4] || "", show: yes(r[5]) })),
     services: services.map((r) => ({ name: r[0], about: r[1] || "", show: yes(r[2]) })),
   };

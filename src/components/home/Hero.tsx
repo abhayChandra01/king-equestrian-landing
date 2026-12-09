@@ -74,7 +74,7 @@ export function Hero() {
           <motion.dl initial={{ opacity: 0 }} animate={done ? { opacity: 1 } : {}} transition={{ duration: 1, delay: 0.75 }} className="mt-12 grid max-w-[520px] max-sm:hidden grid-cols-3 border-t border-ink/15 pt-5">
             {[
               ["Ages", "4 to adult"],
-              ["Lessons", "Tue to Sun"],
+              ["Lessons", VENUE.hours[0].d],
               ["Kit", "Helmets lent"],
             ].map(([k, v]) => (
               <div key={k}>

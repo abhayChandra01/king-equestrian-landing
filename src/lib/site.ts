@@ -1,4 +1,4 @@
-import { EXPERIENCES, PROGRAMMES, VENUE } from "./data";
+import { EXPERIENCES, OPEN_DAYS, OPEN_TIMES, PROGRAMMES, REST_DAYS, VENUE } from "./data";
 
 /** Public origin used for canonical URLs, sitemap and link previews. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://kingsequestrian.in").replace(/\/$/, "");
@@ -66,10 +66,7 @@ export function venueJsonLd() {
     geo: { "@type": "GeoCoordinates", latitude: VENUE.geo.lat, longitude: VENUE.geo.lng },
     hasMap: VENUE.mapsUrl,
     sameAs: [VENUE.instagram, VENUE.facebook, VENUE.youtube],
-    openingHoursSpecification: [
-      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "06:00", closes: "10:00" },
-      { "@type": "OpeningHoursSpecification", dayOfWeek: ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: "15:30", closes: "18:30" },
-    ],
+    openingHoursSpecification: OPEN_TIMES.map(([opens, closes]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: OPEN_DAYS.filter((d) => !REST_DAYS.includes(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].indexOf(d))), opens, closes })),
     amenityFeature: ["Sand arena", "Stables", "Paddocks", "Trails", "Helmets provided", "Parking"].map((name) => ({ "@type": "LocationFeatureSpecification", name, value: true })),
     makesOffer: [...PROGRAMMES, ...EXPERIENCES].filter((p) => p.price !== undefined).map((p) => ({
       "@type": "Offer",
